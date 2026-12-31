@@ -90,6 +90,7 @@ fn decode_flac_to_pcm(path: &str) -> (Vec<i16>, Vec<i16>, u32) {
 
         match decoder.decode(&packet) {
             Ok(audio_buf) => {
+                let channels = audio_buf.spec().channels.count();
                 if sample_buf.is_none() {
                     let spec = *audio_buf.spec();
                     let duration = audio_buf.capacity() as u64;
@@ -107,8 +108,13 @@ fn decode_flac_to_pcm(path: &str) -> (Vec<i16>, Vec<i16>, u32) {
                         .map(|sample| (*sample * i16::MAX as f32) as i16)
                         .collect();
 
-                    pcm_left.extend(samples.iter().step_by(2).cloned());
-                    pcm_right.extend(samples.iter().skip(1).step_by(2).cloned());
+                    if channels == 1 {
+                        pcm_left.extend_from_slice(&samples);
+                        pcm_right.extend_from_slice(&samples);
+                    } else {
+                        pcm_left.extend(samples.iter().step_by(2).cloned());
+                        pcm_right.extend(samples.iter().skip(1).step_by(2).cloned());
+                    }
                 }
             }
             Err(Error::DecodeError(_)) => (),
